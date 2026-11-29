@@ -2,8 +2,8 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#05060a"><title>窗外 · 世界放映室</title><link rel="icon" href="icon48.png">
-<link rel="preload" as="image" href="orbit.jpg"><link rel="stylesheet" href="explore.css?v=4">
-<script defer src="programme.js?v=4"></script><script defer src="explore.js?v=4"></script>
+<link rel="preload" as="image" href="orbit.jpg"><link rel="stylesheet" href="explore.css?v=5">
+<script defer src="programme.js?v=5"></script><script defer src="explore.js?v=5"></script>
 </head><body>
 <header class="mast"><div class="wrap nav"><a class="brand" href="#top" aria-label="窗外首页"><i aria-hidden="true"></i>窗外 <span lang="en">Elsewhere</span></a>
 <nav aria-label="导航"><a href="#screenings">本批视频</a><button id="about" type="button">选片规则</button></nav></div></header>
@@ -20,9 +20,9 @@
 <section class="screenings wrap" id="screenings" aria-labelledby="batch-title">
   <div class="batch-head"><div><h2 id="batch-title">本批放映</h2><p id="coverage" aria-live="polite">正在准备视频…</p></div>
     <button class="gold compact" type="button" data-refresh><span aria-hidden="true">⟳</span> 换一批</button></div>
-  <div class="feed-tools"><label class="caption-filter"><input type="checkbox" role="switch" id="only-zh"><span>只看有中文字幕的视频</span></label>
-    <details class="refill"><summary>手动补片</summary><p>有仓库写入权限的管理员可在 GitHub 选择「Run workflow」并确认。发布完成后，回到这里点「换一批」。</p><a target="_blank" rel="noopener noreferrer" href="https://github.com/zhaozhengdao1124-ctrl/chuangwai/actions/workflows/pages.yml">打开补片工作流 ↗</a></details></div>
-  <p class="status" id="status" role="status"></p><div class="grid" id="cards" aria-busy="true"></div>
+  <label class="caption-filter"><input type="checkbox" role="switch" id="only-zh"><span>只看有中文字幕的视频</span></label>
+  <div class="refill-row"><button class="refill" type="button" id="refill" aria-controls="cards">立即补片</button><p class="status" id="status" role="status"></p></div>
+  <div class="grid" id="cards" aria-busy="true"></div>
   <div class="bottom"><button id="prev" type="button" disabled>上一批</button><span id="position"></span><button id="next" type="button" disabled>下一批</button><button type="button" data-refresh>换一批</button></div>
 </section>
 </main>

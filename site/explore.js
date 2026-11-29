@@ -59,6 +59,7 @@
   }
   function controls(){
     filter.disabled=busy;
+    $("refill").disabled=busy;
     document.querySelectorAll("[data-refresh]").forEach(b=>b.disabled=busy);
     $("prev").disabled=busy||n<=1;$("next").disabled=busy||n>=total;
     cards.setAttribute("aria-busy",String(busy));
@@ -84,25 +85,35 @@
         const index=Math.max(1,Math.min(total,n+(action==="prev"?-1:1)));
         show(await programme.readPage(index,filter.checked),index);goToFilms();
       }else{
-        if(action==="new")goToFilms();
-        status.textContent=action==="new"?"正在检查最新片单…":"正在准备本批视频…";
-        const batch=await programme.fresh(filter.checked,action==="new");
+        const refill=action==="refill";
+        if(action==="new"||refill)goToFilms();
+        if(refill)$("refill").textContent="正在补片…";
+        status.textContent=refill?"正在查找符合当前筛选条件的新视频…":action==="new"?"正在检查最新片单…":"正在准备本批视频…";
+        const batch=await programme.fresh(filter.checked,action==="new"||refill,refill);
         if(batch.page.length)show(batch.page,batch.n);
         else if(!n)summary.textContent="当前没有符合条件的新视频";
         const messages=[];
-        if(!batch.verified)messages.push("暂时无法检查云端更新，当前使用上次取得的片单。");
-        if(!batch.remaining){
+        if(!batch.verified)messages.push("暂时无法检查公共片单的更新。");
+        if(refill){
+          if(batch.page.length)messages.push("已补入 "+batch.page.length+" 个本模式下未展示的视频。");
+          if(!batch.extra.live)messages.push("实时片源暂未连通。");
+          if(!batch.page.length){
+            if(!batch.extra.reserve)messages.push("备用片单暂时无法读取。");
+            messages.push("本次没有找到符合条件的新视频，已保留当前页。可以稍后再补。");
+          }
+        }else if(!batch.remaining){
           messages.push(batch.page.length?"本批已列出最后 "+batch.page.length+" 个未展示的视频。":"当前片单里符合条件的视频都已展示。");
-          messages.push("可手动补片，发布后点「换一批」继续。");
+          messages.push("点「立即补片」可继续找新视频。");
         }else if(batch.page.length<50){
           messages.push("本批有 "+batch.page.length+" 个不同频道，继续换片还可发现 "+batch.remaining+" 个未展示的视频。");
         }
         status.textContent=messages.join("");
       }
     }catch(e){status.textContent=e.name==="QuotaExceededError"?"本机存储空间不足，已保存的批次可继续回看。":e.message||"暂时无法读取视频，请重试。";if(!n)summary.textContent="视频暂未就绪";}
-    finally{busy=false;controls()}
+    finally{busy=false;$("refill").textContent="立即补片";controls()}
   }
   document.querySelectorAll("[data-refresh]").forEach(b=>b.onclick=()=>load("new"));
+  $("refill").onclick=()=>load("refill");
   filter.onchange=()=>{
     try{localStorage.setItem("cw.cinema.onlyZh",filter.checked?"1":"0")}catch{}
     n=0;total=0;cards.replaceChildren();summary.textContent="正在准备视频…";$("position").textContent="";

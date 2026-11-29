@@ -6,6 +6,8 @@
 
 「只看有中文字幕的视频」默认关闭。开启后，会显示自带中文字幕或明确支持自动翻译为中文的作品。作者注明有中文字幕并带有 YouTube CC 标识的作品会标出「作者标注」。两种模式分别记录已展示的视频和上次浏览的位置。
 
-GitHub Actions 每六小时运行一次 `node scripts/refresh.cjs`，从公开信息中寻找候选，合并去重后发布到 GitHub Pages。补片失败时沿用上一次部署。可以在 Actions 的「世界放映室」工作流中手动运行补片。
+「立即补片」会在本页查询实时片源和备用片单，直接展示当前模式下未看过的候选。实时查询只发送模式和分组编号，浏览历史在本机去重。实时来源暂不可用时，可从已发布的备用片单继续选片。没有合适的新片时保留当前页。
+
+GitHub Actions 每六小时运行一次 `node scripts/refresh.cjs`，更新常规和备用片单并发布到 GitHub Pages。两份片单合计最多保存 4,000 条普通候选和 1,000 条字幕专项候选。管理员也可以在 Actions 的「世界放映室」工作流中提前更新公共片单。
 
 页面文件位于 `site/`，本地预览可用 `python -m http.server --directory site 8000`。背景影像取自 [NASA 的国际空间站地球观测影像](https://images.nasa.gov/details/Earth%20Views%20from%20the%20International%20Space%20Station)。

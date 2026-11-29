@@ -6,6 +6,7 @@ const {titleLanguage} = require("./captions.js");
 
 const site = path.join(__dirname, "..", "site");
 const catalogFile = path.join(site, "catalog.json");
+const refillFile = path.join(site, "refill.json");
 const limit = 4000;
 
 async function cacheCover(row) {
@@ -20,12 +21,15 @@ async function cacheCover(row) {
 
 async function main() {
   const previous = JSON.parse(await fs.readFile(catalogFile, "utf8")).videos;
-  const known = new Set(previous.filter(r=>!r.captionOnly).map(r => r.id));
+  const reserve = JSON.parse(await fs.readFile(refillFile, "utf8")).videos;
+  const known = new Set([...previous,...reserve].filter(r=>!r.captionOnly).map(r => r.id));
   const byId = new Map(previous.map(r=>[r.id,r]));
   const langs = finder.shuffle(finder.languages);
   const topics = finder.shuffle(finder.topics.map((_, index) => index));
-  const added = [];
-  for (let i = 0; !process.argv.includes("--seed-captions") && i < langs.length; i += 2) {
+  const added = [],seed=process.argv.includes("--seed-captions");
+  // A separate caption search keeps the on-demand list useful when the public batch is exhausted.
+  const spare = await collectCaptioned([...previous,...reserve],seed?16:3);
+  for (let i = 0; !seed && i < langs.length; i += 2) {
     const groups = await Promise.allSettled(langs.slice(i,i+2).map((language, offset) =>
       finder.cohort(language, topics[(i + offset) % topics.length], 4, known)));
     for (const group of groups) {
@@ -37,8 +41,7 @@ async function main() {
       }
     }
   }
-  const seed=process.argv.includes("--seed-captions");
-  const captioned = await collectCaptioned([...previous,...added],seed ? 48 : 8);
+  const captioned = await collectCaptioned([...previous,...added,...reserve,...spare],seed ? 48 : 8);
   for (const row of captioned) {
     const normal = added.find(r=>r.id===row.id);
     if(normal) normal.captions=row.captions;
@@ -59,12 +62,22 @@ async function main() {
       }));
     }
   }
-  if (!added.length && !changedCaptions) throw Error("本次没有新候选或已确认的字幕更新，保留上一份已发布的候选库。");
-  for (let i = 0; i < added.length; i += 5) {
-    await Promise.allSettled(added.slice(i,i+5).map(cacheCover));
+  if (!added.length && !changedCaptions && !spare.length) throw Error("本次没有新候选或已确认的字幕更新，保留上一份已发布的候选库。");
+  const collected=[...added,...spare];
+  for (let i = 0; i < collected.length; i += 5) {
+    await Promise.allSettled(collected.slice(i,i+5).map(cacheCover));
   }
-  for(const row of added){
+  const backupById=new Map(reserve.map(row=>[row.id,row]));
+  let normalCount=0;
+  for(const row of collected){
     const prior=byId.get(row.id);
+    const backup=backupById.get(row.id);
+    if(!prior && (backup || spare.includes(row) || (!row.captionOnly && ++normalCount%5===0))){
+      const record=backup && !backup.captionOnly && row.captionOnly?{...backup,captions:row.captions}:{...row,captions:row.captions||backup?.captions};
+      backupById.delete(row.id);
+      backupById.set(row.id,record);
+      continue;
+    }
     const merged=row.captionOnly && prior && !prior.captionOnly
       ? {...prior,captions:row.captions,coverLocal:row.coverLocal || prior.coverLocal}
       : {...row,captions:row.captions || prior?.captions,coverLocal:row.coverLocal || prior?.coverLocal};
@@ -72,16 +85,20 @@ async function main() {
     byId.set(row.id,merged);
   }
   const all=[...byId.values()];
-  const videos=[...all.filter(r=>!r.captionOnly).slice(-limit),...all.filter(r=>r.captionOnly).slice(-1000)];
-  for(const row of videos)if(row.captionOnly && !row.audio)row.lang=titleLanguage(row.title,row.lang);
+  const backups=[...backupById.values()].filter(r=>!byId.has(r.id));
+  const regularReserve=backups.filter(r=>!r.captionOnly).slice(-200), captionReserve=backups.filter(r=>r.captionOnly).slice(-100);
+  const reserveVideos=[...regularReserve,...captionReserve];
+  const videos=[...all.filter(r=>!r.captionOnly).slice(-(limit-regularReserve.length)),...all.filter(r=>r.captionOnly).slice(-(1000-captionReserve.length))];
+  for(const row of [...videos,...reserveVideos])if(row.captionOnly && !row.audio)row.lang=titleLanguage(row.title,row.lang);
   const text = '{"updatedAt":' + JSON.stringify(new Date().toISOString()) + ',"videos":[\n' +
     videos.map(v => JSON.stringify(v)).join(",\n") + '\n]}\n';
   await fs.writeFile(catalogFile + ".tmp", text);
   await fs.rename(catalogFile + ".tmp", catalogFile);
-  const retained = new Set(videos.map(r => r.id));
-  for (const row of previous) {
+  await fs.writeFile(refillFile,JSON.stringify({videos:reserveVideos})+"\n");
+  const retained = new Set([...videos,...reserveVideos].map(r => r.id));
+  for (const row of [...previous,...reserve,...collected]) {
     if (row.coverLocal && !retained.has(row.id)) await fs.rm(path.join(site, "covers", row.id + ".jpg"), {force:true});
   }
-  console.log("新增", added.length, "个视频；候选库共", videos.length, "个视频。");
+  console.log("本次采集", collected.length, "个视频，常规片单",videos.length,"个，备用片单",reserveVideos.length,"个。");
 }
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

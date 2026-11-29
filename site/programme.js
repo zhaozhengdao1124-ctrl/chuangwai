@@ -1,7 +1,7 @@
 const programme=(()=>{
   const supportedCaptions=new Set(["track","translate","publisher","publisher-translate"]);
   const segmenter=new Intl.Segmenter("zh",{granularity:"word"});
-  function choose(rows,seen,previous,onlyZh){
+  function choose(rows,seen,previous,onlyZh,refill){
     const page=[],channels=new Set(),titleSet=new Set(),lang=new Map(),place=new Map(),themes=new Map(),words=new Map();
     const lastChannels=new Set(previous.map(r=>r.channel));
     const recentLang=new Map(),recentPlaces=new Map();
@@ -9,7 +9,7 @@ const programme=(()=>{
     for(const r of previous){add(recentLang,r.lang);if(r.country)add(recentPlaces,r.country)}
     const candidates=[];
     for(const r of new Map(rows.map(r=>[r.id,r])).values()){
-      if(onlyZh ? !supportedCaptions.has(r.captions?.kind) : r.captionOnly)continue;
+      if(onlyZh ? !supportedCaptions.has(r.captions?.kind) : r.captionOnly && !refill)continue;
       if(seen.has(r.id)||r.views<5000||r.views<r.cutoff||r.peers<5||!r.lang||!r.zh)continue;
       const title=r.title.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
       // Limit the influence of engagement. A video that does well at home still competes for a diverse page.
@@ -103,17 +103,43 @@ const programme=(()=>{
     const page=await read("pages",index,onlyZh);
     if(!onlyZh)return page;
     const current=new Map((await catalog()).rows.map(row=>[row.id,row]));
-    return page.map(row=>current.get(row.id)).filter(row=>supportedCaptions.has(row?.captions?.kind));
+    return page.map(row=>current.get(row.id) || (row.fromRefill && row)).filter(row=>supportedCaptions.has(row?.captions?.kind));
   }
-  async function fresh(onlyZh,checkLatest) {
-    const {rows,verified} = await catalog(checkLatest);
+  async function supplement(onlyZh) {
+    const mode=onlyZh?"zh":"all";
+    const slot=Math.floor(Math.random()*4);
+    async function get(url,timeout) {
+      const res=await fetch(url,{signal:AbortSignal.timeout(timeout),credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
+      if(!res.ok)throw Error("补片来源暂不可用");
+      const payload=await res.json();
+      if(!Array.isArray(payload.videos))throw Error("未收到有效片单");
+      return payload.videos.filter(r=>r && /^[\w-]{11}$/.test(r.id) && /^UC[\w-]{22}$/.test(r.channel) &&
+        typeof r.title==="string" && typeof r.zh==="string" && /^[a-z]{2,3}$/.test(r.lang) &&
+        (!r.country || /^[A-Z]{2}$/.test(r.country)) && Number.isFinite(r.views) && Number.isFinite(r.cutoff) &&
+        Number.isFinite(r.peers) && Number.isFinite(r.rank)).map(r=>({...r,fromRefill:true}));
+    }
+    const [reserve,live]=await Promise.allSettled([
+      get(new URL("refill.json",document.baseURI),8000),
+      get("https://chuangwai-refill.brightnacre8.chatgpt.site/api/refill/"+mode+"/"+slot,18000)
+    ]);
+    return {rows:[...(reserve.value||[]),...(live.value||[])],live:live.status==="fulfilled",reserve:reserve.status==="fulfilled"};
+  }
+  async function fresh(onlyZh,checkLatest,refill=false) {
+    const catalogue=catalog(checkLatest);
+    const [published,extra]=await Promise.all([
+      refill?catalogue.catch(()=>({rows:[],verified:false})):catalogue,
+      refill?supplement(onlyZh):null
+    ]);
+    // Prefer current published metadata for IDs that appear in more than one source.
+    const rows=extra?[...extra.rows,...published.rows]:published.rows;
+    const verified=published.verified;
     async function draw() {
       for (let attempt=0; attempt<4; attempt++) {
         const state = await read("state","current",onlyZh);
         const n = state?.n || 0;
-        const {page,remaining} = choose(rows,new Set(state?.seen || []),n ? await read("pages",n,onlyZh) : [],onlyZh);
-        if (!page.length) return {n,page,remaining,verified};
-        if (await commit(n,page,onlyZh)) return {n:n+1,page,remaining,verified};
+        const {page,remaining} = choose(rows,new Set(state?.seen || []),n ? await read("pages",n,onlyZh) : [],onlyZh,refill);
+        if (!page.length) return {n,page,remaining,verified,extra};
+        if (await commit(n,page,onlyZh)) return {n:n+1,page,remaining,verified,extra};
       }
       throw Error("另一个窗口也在换片，请再试一次。");
     }
