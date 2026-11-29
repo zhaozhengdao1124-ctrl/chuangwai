@@ -98,7 +98,7 @@
   }
   function syncFilm(){
     if(paused||!inView||document.hidden||cinema.open){film.pause();motionLabel();return}
-    if(!film.getAttribute("src"))film.src="orbit.mp4";
+    if(!film.getAttribute("src"))film.src="orbit.mp4?v=2";
     film.play().catch(motionLabel);
   }
   film.onplaying=film.onpause=motionLabel;film.onerror=()=>{motion.hidden=true};
