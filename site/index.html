@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#05060a"><title>窗外 · 世界放映室</title><link rel="icon" href="icon48.png">
+<link rel="preload" as="image" href="orbit.jpg"><link rel="stylesheet" href="explore.css">
+<script defer src="programme.js"></script><script defer src="explore.js"></script>
+</head><body>
+<header class="mast"><div class="wrap nav"><a class="brand" href="#top" aria-label="窗外首页"><i aria-hidden="true"></i>窗外 <span lang="en">Elsewhere</span></a>
+<nav aria-label="导航"><a href="#screenings">本批视频</a><button id="about" type="button">选片规则</button></nav></div></header>
+<main id="top">
+<section class="hero" aria-labelledby="hero-title">
+  <video id="film" poster="orbit.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <div class="shade"></div><div class="wrap hero-inner"><div class="intro">
+    <p class="kicker" lang="en">YouTube Discovery</p><h1 id="hero-title">世界放映室</h1>
+    <p class="lede">一次发现 50 个来自不同语言和地区的 YouTube 视频。</p>
+    <div class="hero-actions"><a class="gold" href="#screenings"><i class="play" aria-hidden="true"></i>浏览本批视频</a><button type="button" class="glass" data-refresh>换 50 个视频</button></div>
+  </div></div>
+  <div class="film-tools"><span>地球轨道 · 国际空间站</span><button type="button" id="motion" aria-label="播放背景影像" title="播放背景影像"><i class="play"></i></button></div>
+</section>
+<section class="screenings wrap" id="screenings" aria-labelledby="batch-title">
+  <div class="batch-head"><div><h2 id="batch-title">本批放映</h2><p id="coverage" aria-live="polite">正在准备视频…</p></div>
+    <button class="gold compact" type="button" data-refresh><span aria-hidden="true">⟳</span> 换 50 个视频</button></div>
+  <p class="status" id="status" role="status"></p><div class="grid" id="cards" aria-busy="true"></div>
+  <div class="bottom"><button id="prev" type="button" disabled>上一批</button><span id="position"></span><button id="next" type="button" disabled>下一批</button><button type="button" data-refresh>换 50 个视频</button></div>
+</section>
+</main>
+<dialog id="rules" aria-labelledby="rules-title"><div class="rule-head"><h2 id="rules-title">选片规则</h2><form method="dialog"><button class="close" aria-label="关闭">×</button></form></div>
+  <h3>先选语言与题材</h3><p>程序轮换 18 种语言的检索词、16 个题材和不同的发布时间段，在 YouTube 的公开结果中找视频。后台每 6 小时补充候选视频。每次换片时，你的浏览器从候选库中独立选出 50 个视频。</p>
+  <h3>在同一组作品里比较</h3><p>每组至少要有 5 个可比结果。入选视频须达到本组播放量的第 55 百分位，且至少有 5,000 次播放。公开的点赞和评论反响会适度增加抽中机会。</p>
+  <h3>把不同视角排在一起</h3><p>每批 50 个不同频道，至少包含 8 种可识别语种、6 个有公开资料的频道地区。地区取自频道简介。能识别原声时显示音频语种，其余标为标题语种。中文标题由机器翻译，并列保留原题。</p>
+  <h3>只记展示记录</h3><p>本机保存已展示的视频，用于去重和回看。点击哪部作品不会改变下一批的主题。</p>
+  <p class="credit">背景影像取自 NASA 的 <a target="_blank" rel="noopener noreferrer" href="https://images.nasa.gov/details/Earth%20Views%20from%20the%20International%20Space%20Station">Earth Views from the International Space Station</a>。</p>
+</dialog>
+<dialog id="cinema" aria-labelledby="playing-title">
+  <header class="player-head"><h2 id="playing-title"></h2><button id="close-player" class="close" type="button" aria-label="关闭播放器">×</button></header>
+  <div id="screen"></div>
+  <footer class="player-foot"><span id="playing-by"></span><div class="player-actions"><a id="watch-original" target="_blank" rel="noopener noreferrer">在 YouTube 打开</a></div></footer>
+  <details class="caption-help"><summary>如何看中文字幕？</summary>
+    <p>打开播放器的「设置 → 字幕」。如果只有外语字幕，可在有「自动翻译」选项时选择「中文（简体）」。如果没有字幕按钮，这个播放器暂时没有可用字幕。</p>
+  </details>
+</dialog>
+</body></html>
