@@ -17,7 +17,9 @@ body:has(#cinema[open]){overflow:hidden}
 .caption-help{padding:0 18px 14px;color:var(--muted);font-size:14px}
 .caption-help summary{width:fit-content;cursor:pointer}
 .caption-help p{margin-top:6px}
-.caption-filter{display:inline-flex;align-items:center;gap:.65rem;margin:.85rem 0 .15rem;min-height:40px;cursor:pointer;font-size:.95rem;color:var(--cream)}
+.feed-tools{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 1rem;margin:.85rem 0 .15rem}
+.refill{max-width:34em;color:var(--muted);font-size:.9rem;line-height:1.6}.refill summary{width:fit-content;cursor:pointer;padding:8px 0}.refill p{margin:0 0 .25rem}.refill a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+.caption-filter{display:inline-flex;align-items:center;gap:.65rem;min-height:40px;cursor:pointer;font-size:.95rem;color:var(--cream)}
 .caption-filter input{appearance:none;margin:0;width:38px;height:22px;border:1px solid #848a94;border-radius:14px;background:#252a33;cursor:pointer;position:relative}
 .caption-filter input::before{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#c6ccd5}
 .caption-filter input:checked{background:var(--gold);border-color:var(--gold)}.caption-filter input:checked::before{left:19px;background:#231e15}

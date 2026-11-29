@@ -20,11 +20,14 @@ const programme=(()=>{
     }
     while(page.length<50){
       let best=null,highest=-Infinity;
+      const wantLanguage=!onlyZh && lang.size<8;
+      const wantRegion=!onlyZh && place.size-Number(place.has(""))<6;
       for(const c of candidates){
         const r=c.r;if(channels.has(r.channel)||titleSet.has(c.title))continue;
         let overlap=0;for(const w of c.tokens)overlap=Math.max(overlap,words.get(w)||0);
         const country=r.country?(place.get(r.country)||0):1+(place.get("")||0)*.8;
-        const score=c.jitter-(lang.get(r.lang)||0)*2.6-country*1.65-(themes.get(r.topic)||0)*1.75-
+        const coverage=(wantLanguage&&!lang.has(r.lang)?12:0)+(wantRegion&&r.country&&!place.has(r.country)?12:0);
+        const score=coverage+c.jitter-(lang.get(r.lang)||0)*2.6-country*1.65-(themes.get(r.topic)||0)*1.75-
           overlap*.95-(lastChannels.has(r.channel)?2:0)-(recentLang.get(r.lang)||0)*.09-(recentPlaces.get(r.country)||0)*.07;
         if(score>highest){best=c;highest=score}
       }
@@ -32,8 +35,7 @@ const programme=(()=>{
       const {r,title,tokens}=best;page.push(r);channels.add(r.channel);titleSet.add(title);
       add(lang,r.lang);add(place,r.country);add(themes,r.topic);for(const w of tokens)add(words,w);
     }
-    if(onlyZh)return page.length?page:null;
-    return page.length===50 && lang.size>=8 && [...place.keys()].filter(Boolean).length>=6?page:null;
+    return {page,remaining:candidates.length-page.length};
   }
   let dbPromise;
   function db(){
@@ -69,35 +71,49 @@ const programme=(()=>{
   const topics=["手艺与修复","城市生活","自然观察","音乐现场","设计与建筑","厨房与饮食","科学实验","运动与身体","行业现场","影像创作","口述与记忆","软件与技术","表演与舞台","铁路与交通","海洋与水域","日常记录"];
 
   let cached, checkedAt = 0;
-  async function catalog() {
-    if (cached && Date.now() - checkedAt < 300000) return cached;
+  function revision(response) {
+    return response.headers.get("etag") || response.headers.get("last-modified");
+  }
+  async function catalog(checkLatest=false) {
+    if (!checkLatest && cached && Date.now()-checkedAt<300000) return cached;
+    const url=new URL("catalog.json",document.baseURI);
+    url.searchParams.set("check",String(Date.now()));
+    const options={cache:"no-store",signal:AbortSignal.timeout(8000)};
     try {
-      const response = await fetch(new URL("catalog.json?v=3", document.baseURI), {cache:"no-cache", signal:AbortSignal.timeout(14000)});
+      if(cached?.revision){
+        const head=await fetch(url,{...options,method:"HEAD"});
+        if(head.ok && revision(head)===cached.revision){
+          checkedAt=Date.now();
+          return cached;
+        }
+      }
+      const response = await fetch(url,options);
       if (!response.ok) throw Error("候选库暂时不可用，请稍后刷新。");
       const data = await response.json();
-      if (!Array.isArray(data.videos) || data.videos.length < 50) throw Error("候选库数据不完整。");
-      cached = data.videos;
+      if (!Array.isArray(data.videos) || !data.videos.length) throw Error("候选库数据不完整。");
+      cached = {rows:data.videos, revision:revision(response), verified:true};
       checkedAt = Date.now();
     } catch (error) {
       if (!cached) throw error;
+      return {...cached, verified:false};
     }
     return cached;
   }
   async function readPage(index,onlyZh) {
     const page=await read("pages",index,onlyZh);
     if(!onlyZh)return page;
-    const current=new Map((await catalog()).map(row=>[row.id,row]));
+    const current=new Map((await catalog()).rows.map(row=>[row.id,row]));
     return page.map(row=>current.get(row.id)).filter(row=>supportedCaptions.has(row?.captions?.kind));
   }
-  async function fresh(onlyZh) {
-    const rows = await catalog();
+  async function fresh(onlyZh,checkLatest) {
+    const {rows,verified} = await catalog(checkLatest);
     async function draw() {
       for (let attempt=0; attempt<4; attempt++) {
         const state = await read("state","current",onlyZh);
         const n = state?.n || 0;
-        const page = choose(rows,new Set(state?.seen || []),n ? await read("pages",n,onlyZh) : [],onlyZh);
-        if (!page) throw Error(onlyZh?"当前已没有新确认的中文字幕视频。可以回看之前的批次，或关闭开关继续浏览全部视频。":"这一轮剩余视频已不足以组成新的 50 个。候选库每 6 小时补充一次，也可以回看上一批。");
-        if (await commit(n,page,onlyZh)) return {n:n+1,page};
+        const {page,remaining} = choose(rows,new Set(state?.seen || []),n ? await read("pages",n,onlyZh) : [],onlyZh);
+        if (!page.length) return {n,page,remaining,verified};
+        if (await commit(n,page,onlyZh)) return {n:n+1,page,remaining,verified};
       }
       throw Error("另一个窗口也在换片，请再试一次。");
     }

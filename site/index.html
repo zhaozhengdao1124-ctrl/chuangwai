@@ -2,8 +2,8 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#05060a"><title>窗外 · 世界放映室</title><link rel="icon" href="icon48.png">
-<link rel="preload" as="image" href="orbit.jpg"><link rel="stylesheet" href="explore.css?v=3">
-<script defer src="programme.js?v=3"></script><script defer src="explore.js?v=3"></script>
+<link rel="preload" as="image" href="orbit.jpg"><link rel="stylesheet" href="explore.css?v=4">
+<script defer src="programme.js?v=4"></script><script defer src="explore.js?v=4"></script>
 </head><body>
 <header class="mast"><div class="wrap nav"><a class="brand" href="#top" aria-label="窗外首页"><i aria-hidden="true"></i>窗外 <span lang="en">Elsewhere</span></a>
 <nav aria-label="导航"><a href="#screenings">本批视频</a><button id="about" type="button">选片规则</button></nav></div></header>
@@ -12,23 +12,24 @@
   <video id="film" poster="orbit.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
   <div class="shade"></div><div class="wrap hero-inner"><div class="intro">
     <p class="kicker" lang="en">YouTube Discovery</p><h1 id="hero-title">世界放映室</h1>
-    <p class="lede">一次发现 50 个来自不同语言和地区的 YouTube 视频。</p>
-    <div class="hero-actions"><a class="gold" href="#screenings"><i class="play" aria-hidden="true"></i>浏览本批视频</a><button type="button" class="glass" data-refresh>换 50 个视频</button></div>
+    <p class="lede">每批最多 50 个视频，发现不同语言和地区的 YouTube 创作者。</p>
+    <div class="hero-actions"><a class="gold" href="#screenings"><i class="play" aria-hidden="true"></i>浏览本批视频</a><button type="button" class="glass" data-refresh>换一批</button></div>
   </div></div>
   <div class="film-tools"><span>地球轨道 · 国际空间站</span><button type="button" id="motion" aria-label="播放背景影像" title="播放背景影像"><i class="play"></i></button></div>
 </section>
 <section class="screenings wrap" id="screenings" aria-labelledby="batch-title">
   <div class="batch-head"><div><h2 id="batch-title">本批放映</h2><p id="coverage" aria-live="polite">正在准备视频…</p></div>
-    <button class="gold compact" type="button" data-refresh><span aria-hidden="true">⟳</span> 换 50 个视频</button></div>
-  <label class="caption-filter"><input type="checkbox" role="switch" id="only-zh"><span>只看有中文字幕的视频</span></label>
+    <button class="gold compact" type="button" data-refresh><span aria-hidden="true">⟳</span> 换一批</button></div>
+  <div class="feed-tools"><label class="caption-filter"><input type="checkbox" role="switch" id="only-zh"><span>只看有中文字幕的视频</span></label>
+    <details class="refill"><summary>手动补片</summary><p>有仓库写入权限的管理员可在 GitHub 选择「Run workflow」并确认。发布完成后，回到这里点「换一批」。</p><a target="_blank" rel="noopener noreferrer" href="https://github.com/zhaozhengdao1124-ctrl/chuangwai/actions/workflows/pages.yml">打开补片工作流 ↗</a></details></div>
   <p class="status" id="status" role="status"></p><div class="grid" id="cards" aria-busy="true"></div>
-  <div class="bottom"><button id="prev" type="button" disabled>上一批</button><span id="position"></span><button id="next" type="button" disabled>下一批</button><button type="button" data-refresh>换 50 个视频</button></div>
+  <div class="bottom"><button id="prev" type="button" disabled>上一批</button><span id="position"></span><button id="next" type="button" disabled>下一批</button><button type="button" data-refresh>换一批</button></div>
 </section>
 </main>
 <dialog id="rules" aria-labelledby="rules-title"><div class="rule-head"><h2 id="rules-title">选片规则</h2><form method="dialog"><button class="close" aria-label="关闭">×</button></form></div>
-  <h3>先选语言与题材</h3><p>程序轮换 18 种语言的检索词、16 个题材和不同的发布时间段，在 YouTube 的公开结果中找视频。后台每 6 小时补充候选视频。每次换片时，你的浏览器从候选库中独立选出 50 个视频。</p>
+  <h3>先选语言与题材</h3><p>程序轮换 18 种语言的检索词、16 个题材和不同的发布时间段，在 YouTube 的公开结果中找视频。后台每 6 小时补片。点击「换一批」会检查最新片单，优先展示在当前模式下还没出现过的视频。</p>
   <h3>在同一组作品里比较</h3><p>每组至少要有 5 个可比结果。入选视频须达到本组播放量的第 55 百分位，且至少有 5,000 次播放。公开的点赞和评论反响会适度增加抽中机会。</p>
-  <h3>把不同视角排在一起</h3><p>每批 50 个不同频道，至少包含 8 种可识别语种、6 个有公开资料的频道地区。地区取自频道简介。能识别原声时显示音频语种，其余标为标题语种。中文标题由机器翻译，并列保留原题。</p>
+  <h3>把不同视角排在一起</h3><p>每批同一频道最多出现一次。普通推荐优先覆盖 8 种语言和 6 个已知频道地区。候选较少时，有几条就展示几条。地区取自频道简介。能识别原声时显示音频语种，其余标为标题语种。中文标题由机器翻译，并列保留原题。</p>
   <h3>只记展示记录</h3><p>本机保存已展示的视频，用于去重和回看。点击哪部作品不会改变下一批的主题。</p>
   <h3>中文字幕筛选</h3><p>开启后只推荐播放器列出中文字幕、明确支持自动翻译为中文，或创作者注明提供中文字幕且 YouTube 标有 CC 的视频。卡片会注明依据。可用频道不足时，本批会少于 50 个。关闭后回到普通推荐。</p>
   <p class="credit">背景影像取自 NASA 的 <a target="_blank" rel="noopener noreferrer" href="https://images.nasa.gov/details/Earth%20Views%20from%20the%20International%20Space%20Station">Earth Views from the International Space Station</a>。</p>
