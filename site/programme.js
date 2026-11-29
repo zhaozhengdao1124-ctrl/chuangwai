@@ -68,6 +68,19 @@ const programme=(()=>{
       tx.oncomplete=()=>resolve(true);tx.onabort=()=>conflict?resolve(false):reject(tx.error);
     });
   }
+  async function saveSupplement(rows,onlyZh){
+    const database=await db();
+    return new Promise((resolve,reject)=>{
+      const tx=database.transaction("state","readwrite"),store=tx.objectStore("state");
+      const key=entryKey("supplement",onlyZh),request=store.get(key);
+      request.onsuccess=()=>{
+        const byId=new Map((request.result||[]).map(row=>[row.id,row]));
+        for(const row of rows){byId.delete(row.id);byId.set(row.id,row)}
+        store.put([...byId.values()].slice(-320),key);
+      };
+      tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+    });
+  }
   const topics=["手艺与修复","城市生活","自然观察","音乐现场","设计与建筑","厨房与饮食","科学实验","运动与身体","行业现场","影像创作","口述与记忆","软件与技术","表演与舞台","铁路与交通","海洋与水域","日常记录"];
 
   let cached, checkedAt = 0;
@@ -102,7 +115,9 @@ const programme=(()=>{
   async function readPage(index,onlyZh) {
     const page=await read("pages",index,onlyZh);
     if(!onlyZh)return page;
-    const current=new Map((await catalog()).rows.map(row=>[row.id,row]));
+    const published=await catalog().catch(()=>null);
+    if(!published)return page.filter(row=>supportedCaptions.has(row.captions?.kind));
+    const current=new Map(published.rows.map(row=>[row.id,row]));
     return page.map(row=>current.get(row.id) || (row.fromRefill && row)).filter(row=>supportedCaptions.has(row?.captions?.kind));
   }
   async function supplement(onlyZh) {
@@ -130,14 +145,15 @@ const programme=(()=>{
       refill?catalogue.catch(()=>({rows:[],verified:false})):catalogue,
       refill?supplement(onlyZh):null
     ]);
-    // Prefer current published metadata for IDs that appear in more than one source.
-    const rows=extra?[...extra.rows,...published.rows]:published.rows;
     const verified=published.verified;
     async function draw() {
+      if(extra)await saveSupplement(extra.rows,onlyZh);
+      const saved=await read("state","supplement",onlyZh);
+      const rows=saved?[...saved,...published.rows]:published.rows;
       for (let attempt=0; attempt<4; attempt++) {
         const state = await read("state","current",onlyZh);
         const n = state?.n || 0;
-        const {page,remaining} = choose(rows,new Set(state?.seen || []),n ? await read("pages",n,onlyZh) : [],onlyZh,refill);
+        const {page,remaining} = choose(rows,new Set(state?.seen || []),n ? await read("pages",n,onlyZh) : [],onlyZh,Boolean(saved));
         if (!page.length) return {n,page,remaining,verified,extra};
         if (await commit(n,page,onlyZh)) return {n:n+1,page,remaining,verified,extra};
       }

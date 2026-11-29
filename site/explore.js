@@ -49,6 +49,7 @@
     img.src=sources.shift();cover.append(img,el("span","duration",row.duration));
     const copy=el("div","copy"),meta=[(row.audio?"原声 · ":"标题 · ")+langNames.of(row.lang)];
     if(row.country)meta.push(regionNames.of(row.country));
+    if(row.originalOnly)meta.push("原标题");
     if(filter.checked)meta.push({track:"自带中文字幕",translate:"可自动翻译为中文",publisher:"中文字幕 · 作者标注","publisher-translate":"可自动翻译为中文 · 作者说明"}[row.captions.kind]);
     const tags=el("p","meta",meta.join("　/　"));tags.title=programme.topics[row.topic]+(row.country?" · 频道地区 "+regionNames.of(row.country):"");
     const h=el("h3",""),headline=link(url,"",row.zh);playInside(headline,row);h.append(headline);copy.append(tags,h);
