@@ -27,6 +27,8 @@ jobs:
       - name: 补充候选视频
         if: github.event_name != 'push'
         run: node scripts/refresh.cjs
+      - name: 检查中文字幕筛选规则
+        run: node --test scripts/captions.test.cjs
       - name: 保存候选库与封面
         if: github.event_name != 'push'
         run: |

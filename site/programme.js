@@ -1,6 +1,7 @@
 const programme=(()=>{
+  const supportedCaptions=new Set(["track","translate","publisher","publisher-translate"]);
   const segmenter=new Intl.Segmenter("zh",{granularity:"word"});
-  function choose(rows,seen,previous){
+  function choose(rows,seen,previous,onlyZh){
     const page=[],channels=new Set(),titleSet=new Set(),lang=new Map(),place=new Map(),themes=new Map(),words=new Map();
     const lastChannels=new Set(previous.map(r=>r.channel));
     const recentLang=new Map(),recentPlaces=new Map();
@@ -8,6 +9,7 @@ const programme=(()=>{
     for(const r of previous){add(recentLang,r.lang);if(r.country)add(recentPlaces,r.country)}
     const candidates=[];
     for(const r of new Map(rows.map(r=>[r.id,r])).values()){
+      if(onlyZh ? !supportedCaptions.has(r.captions?.kind) : r.captionOnly)continue;
       if(seen.has(r.id)||r.views<5000||r.views<r.cutoff||r.peers<5||!r.lang||!r.zh)continue;
       const title=r.title.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
       // Limit the influence of engagement. A video that does well at home still competes for a diverse page.
@@ -30,6 +32,7 @@ const programme=(()=>{
       const {r,title,tokens}=best;page.push(r);channels.add(r.channel);titleSet.add(title);
       add(lang,r.lang);add(place,r.country);add(themes,r.topic);for(const w of tokens)add(words,w);
     }
+    if(onlyZh)return page.length?page:null;
     return page.length===50 && lang.size>=8 && [...place.keys()].filter(Boolean).length>=6?page:null;
   }
   let dbPromise;
@@ -41,23 +44,24 @@ const programme=(()=>{
     });
     return dbPromise;
   }
-  async function read(store,key){
+  function entryKey(key,onlyZh){return onlyZh?"captions:"+key:key}
+  async function read(store,key,onlyZh){
     const database=await db();
     return new Promise((resolve,reject)=>{
       const objectStore=database.transaction(store).objectStore(store);
-      const req=key===undefined?objectStore.getAll():objectStore.get(key);
+      const req=objectStore.get(entryKey(key,onlyZh));
       req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
     });
   }
-  async function commit(index,page){
+  async function commit(index,page,onlyZh){
     const database=await db();
     return new Promise((resolve,reject)=>{
-      const tx=database.transaction(["state","pages"],"readwrite"),state=tx.objectStore("state"),req=state.get("current");
+      const tx=database.transaction(["state","pages"],"readwrite"),state=tx.objectStore("state"),key=entryKey("current",onlyZh),req=state.get(key);
       let conflict=false;
       req.onsuccess=()=>{
         const old=req.result||{n:0,seen:[]};
         if(old.n!==index){conflict=true;tx.abort();return}
-        tx.objectStore("pages").put(page,index+1);state.put({n:index+1,seen:old.seen.concat(page.map(r=>r.id))},"current");
+        tx.objectStore("pages").put(page,entryKey(index+1,onlyZh));state.put({n:index+1,seen:old.seen.concat(page.map(r=>r.id))},key);
       };
       tx.oncomplete=()=>resolve(true);tx.onabort=()=>conflict?resolve(false):reject(tx.error);
     });
@@ -68,7 +72,7 @@ const programme=(()=>{
   async function catalog() {
     if (cached && Date.now() - checkedAt < 300000) return cached;
     try {
-      const response = await fetch(new URL("catalog.json", document.baseURI), {cache:"no-cache", signal:AbortSignal.timeout(14000)});
+      const response = await fetch(new URL("catalog.json?v=3", document.baseURI), {cache:"no-cache", signal:AbortSignal.timeout(14000)});
       if (!response.ok) throw Error("候选库暂时不可用，请稍后刷新。");
       const data = await response.json();
       if (!Array.isArray(data.videos) || data.videos.length < 50) throw Error("候选库数据不完整。");
@@ -79,19 +83,25 @@ const programme=(()=>{
     }
     return cached;
   }
-  async function fresh() {
+  async function readPage(index,onlyZh) {
+    const page=await read("pages",index,onlyZh);
+    if(!onlyZh)return page;
+    const current=new Map((await catalog()).map(row=>[row.id,row]));
+    return page.map(row=>current.get(row.id)).filter(row=>supportedCaptions.has(row?.captions?.kind));
+  }
+  async function fresh(onlyZh) {
     const rows = await catalog();
     async function draw() {
       for (let attempt=0; attempt<4; attempt++) {
-        const state = await read("state","current");
+        const state = await read("state","current",onlyZh);
         const n = state?.n || 0;
-        const page = choose(rows,new Set(state?.seen || []),n ? await read("pages",n) : []);
-        if (!page) throw Error("这一轮剩余视频已不足以组成新的 50 个。候选库每 6 小时补充一次，也可以回看上一批。");
-        if (await commit(n,page)) return {n:n+1,page};
+        const page = choose(rows,new Set(state?.seen || []),n ? await read("pages",n,onlyZh) : [],onlyZh);
+        if (!page) throw Error(onlyZh?"当前已没有新确认的中文字幕视频。可以回看之前的批次，或关闭开关继续浏览全部视频。":"这一轮剩余视频已不足以组成新的 50 个。候选库每 6 小时补充一次，也可以回看上一批。");
+        if (await commit(n,page,onlyZh)) return {n:n+1,page};
       }
       throw Error("另一个窗口也在换片，请再试一次。");
     }
     return navigator.locks ? navigator.locks.request("chuangwai-public-draw",draw) : draw();
   }
-  return {fresh,read,topics};
+  return {fresh,read,readPage,topics};
 })();

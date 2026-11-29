@@ -1,5 +1,8 @@
 (()=>{
   const $=id=>document.getElementById(id),cards=$("cards"),status=$("status"),summary=$("coverage");
+  const filter=$("only-zh");
+  try{filter.checked=localStorage.getItem("cw.cinema.onlyZh")==="1"}catch{}
+  function positionKey(){return filter.checked?"cw.cinema.position.zh":"cw.cinema.position"}
   const langNames=new Intl.DisplayNames("zh-CN",{type:"language"}),regionNames=new Intl.DisplayNames("zh-CN",{type:"region"});
   let n=0,total=0,busy=false;
   const el=(tag,cls,text="")=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node};
@@ -22,7 +25,7 @@
       const url=new URL("https://www.youtube.com/embed/"+row.id);
       url.searchParams.set("autoplay","1");url.searchParams.set("playsinline","1");url.searchParams.set("rel","0");
       url.searchParams.set("hl","zh-CN");
-      url.searchParams.set("cc_lang_pref","zh-Hans");
+      url.searchParams.set("cc_lang_pref",filter.checked && row.captions?.code || "zh-Hans");
       url.searchParams.set("cc_load_policy","1");
       cinema.showModal();$("screen").replaceChildren(frame);$("close-player").focus({preventScroll:true});syncFilm();
       frame.src=url.href;
@@ -46,6 +49,7 @@
     img.src=sources.shift();cover.append(img,el("span","duration",row.duration));
     const copy=el("div","copy"),meta=[(row.audio?"原声 · ":"标题 · ")+langNames.of(row.lang)];
     if(row.country)meta.push(regionNames.of(row.country));
+    if(filter.checked)meta.push({track:"自带中文字幕",translate:"可自动翻译为中文",publisher:"中文字幕 · 作者标注","publisher-translate":"可自动翻译为中文 · 作者说明"}[row.captions.kind]);
     const tags=el("p","meta",meta.join("　/　"));tags.title=programme.topics[row.topic]+(row.country?" · 频道地区 "+regionNames.of(row.country):"");
     const h=el("h3",""),headline=link(url,"",row.zh);playInside(headline,row);h.append(headline);copy.append(tags,h);
     if(row.title.trim()!==row.zh.trim()){const orig=el("p","original",row.title);orig.dir="auto";orig.title=row.title;copy.append(orig)}
@@ -54,6 +58,7 @@
     foot.append(author,el("span","",count+"次观看"));copy.append(foot);article.append(cover,copy);return article;
   }
   function controls(){
+    filter.disabled=busy;
     document.querySelectorAll("[data-refresh]").forEach(b=>b.disabled=busy);
     $("prev").disabled=busy||n<=1;$("next").disabled=busy||n>=total;
     cards.setAttribute("aria-busy",String(busy));
@@ -64,30 +69,35 @@
     const langs=new Set(page.map(r=>r.lang)),regions=new Set(page.map(r=>r.country).filter(Boolean));
     summary.textContent=page.length+" 个视频 · "+langs.size+" 种语种 · "+regions.size+" 个已知频道地区";
     $("position").textContent="第 "+n+" / "+total+" 批";
-    try{sessionStorage.setItem("cw.cinema.position",String(n))}catch{}
+    try{sessionStorage.setItem(positionKey(),String(n))}catch{}
     controls();
   }
   function goToFilms(){document.querySelector("#screenings").scrollIntoView({block:"start"})}
   async function load(action){
     if(busy)return;busy=true;controls();status.textContent="";
     try{
-      const state=await programme.read("state","current");total=state?.n||0;
+      const state=await programme.read("state","current",filter.checked);total=state?.n||0;
       if(action==="open"&&total){
-        let index=total;try{index=Math.max(1,Math.min(total,Number(sessionStorage.getItem("cw.cinema.position"))||total))}catch{}
-        show(await programme.read("pages",index),index);
+        let index=total;try{index=Math.max(1,Math.min(total,Number(sessionStorage.getItem(positionKey()))||total))}catch{}
+        show(await programme.readPage(index,filter.checked),index);
       }else if(action==="prev"||action==="next"){
         const index=Math.max(1,Math.min(total,n+(action==="prev"?-1:1)));
-        show(await programme.read("pages",index),index);goToFilms();
+        show(await programme.readPage(index,filter.checked),index);goToFilms();
       }else{
         if(action==="new")goToFilms();
         status.textContent="正在编排 50 个视频…";
-        const batch=await programme.fresh();show(batch.page,batch.n);
+        const batch=await programme.fresh(filter.checked);show(batch.page,batch.n);
         status.textContent="";
       }
     }catch(e){status.textContent=e.name==="QuotaExceededError"?"本机存储空间不足，已保存的批次可继续回看。":e.message||"暂时无法读取视频，请重试。";if(!n)summary.textContent="视频暂未就绪";}
     finally{busy=false;controls()}
   }
   document.querySelectorAll("[data-refresh]").forEach(b=>b.onclick=()=>load("new"));
+  filter.onchange=()=>{
+    try{localStorage.setItem("cw.cinema.onlyZh",filter.checked?"1":"0")}catch{}
+    n=0;total=0;cards.replaceChildren();summary.textContent="正在准备视频…";$("position").textContent="";
+    load("open");
+  };
   $("prev").onclick=()=>load("prev");$("next").onclick=()=>load("next");
   const dialog=$("rules");$("about").onclick=()=>dialog.showModal();dialog.onclick=e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}};
   const film=$("film"),motion=$("motion"),reduced=matchMedia("(prefers-reduced-motion: reduce)");

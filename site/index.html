@@ -2,8 +2,8 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#05060a"><title>窗外 · 世界放映室</title><link rel="icon" href="icon48.png">
-<link rel="preload" as="image" href="orbit.jpg"><link rel="stylesheet" href="explore.css">
-<script defer src="programme.js"></script><script defer src="explore.js?v=2"></script>
+<link rel="preload" as="image" href="orbit.jpg"><link rel="stylesheet" href="explore.css?v=3">
+<script defer src="programme.js?v=3"></script><script defer src="explore.js?v=3"></script>
 </head><body>
 <header class="mast"><div class="wrap nav"><a class="brand" href="#top" aria-label="窗外首页"><i aria-hidden="true"></i>窗外 <span lang="en">Elsewhere</span></a>
 <nav aria-label="导航"><a href="#screenings">本批视频</a><button id="about" type="button">选片规则</button></nav></div></header>
@@ -20,6 +20,7 @@
 <section class="screenings wrap" id="screenings" aria-labelledby="batch-title">
   <div class="batch-head"><div><h2 id="batch-title">本批放映</h2><p id="coverage" aria-live="polite">正在准备视频…</p></div>
     <button class="gold compact" type="button" data-refresh><span aria-hidden="true">⟳</span> 换 50 个视频</button></div>
+  <label class="caption-filter"><input type="checkbox" role="switch" id="only-zh"><span>只看有中文字幕的视频</span></label>
   <p class="status" id="status" role="status"></p><div class="grid" id="cards" aria-busy="true"></div>
   <div class="bottom"><button id="prev" type="button" disabled>上一批</button><span id="position"></span><button id="next" type="button" disabled>下一批</button><button type="button" data-refresh>换 50 个视频</button></div>
 </section>
@@ -29,6 +30,7 @@
   <h3>在同一组作品里比较</h3><p>每组至少要有 5 个可比结果。入选视频须达到本组播放量的第 55 百分位，且至少有 5,000 次播放。公开的点赞和评论反响会适度增加抽中机会。</p>
   <h3>把不同视角排在一起</h3><p>每批 50 个不同频道，至少包含 8 种可识别语种、6 个有公开资料的频道地区。地区取自频道简介。能识别原声时显示音频语种，其余标为标题语种。中文标题由机器翻译，并列保留原题。</p>
   <h3>只记展示记录</h3><p>本机保存已展示的视频，用于去重和回看。点击哪部作品不会改变下一批的主题。</p>
+  <h3>中文字幕筛选</h3><p>开启后只推荐播放器列出中文字幕、明确支持自动翻译为中文，或创作者注明提供中文字幕且 YouTube 标有 CC 的视频。卡片会注明依据。可用频道不足时，本批会少于 50 个。关闭后回到普通推荐。</p>
   <p class="credit">背景影像取自 NASA 的 <a target="_blank" rel="noopener noreferrer" href="https://images.nasa.gov/details/Earth%20Views%20from%20the%20International%20Space%20Station">Earth Views from the International Space Station</a>。</p>
 </dialog>
 <dialog id="cinema" aria-labelledby="playing-title">
